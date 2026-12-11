@@ -1,0 +1,32 @@
+#!/bin/sh
+
+# Git passes one line per ref: local ref, local SHA, remote ref, remote SHA.
+# Check the destination, since HEAD:for/devel/master does not create a local branch.
+while read -r local_ref local_sha remote_ref remote_sha
+do
+  case "$remote_ref" in
+    # Add new mistaken branch patterns here, using the full refs/heads/ path.
+    refs/heads/for/*|\
+    refs/heads/refs|\
+    refs/heads/refs/*|\
+    refs/heads/ref/for/*|\
+    refs/heads/resf/for/*|\
+    refs/heads/refor/*|\
+    refs/heads/resfs/for/*|\
+    refs/heads/refsfor/*|\
+    refs/heads/refsf/for/*|\
+    refs/heads/ref/sfor/*|\
+    refs/heads/res/for/*)
+      # Allow deleting an accidentally created branch.
+      if [ "$local_ref" = '(delete)' ]; then
+        continue
+      fi
+
+      printf 'pre-push: refusing to push to branch %s\n' "$remote_ref" >&2
+      printf 'pre-push: use refs/for/<target-branch> to submit a Gerrit review\n' >&2
+      exit 1
+      ;;
+  esac
+done
+
+exit 0
